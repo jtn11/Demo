@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>VÊTU — 3D Avatar Studio</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Montserrat:wght@200;400;600&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --cream: #f5f0e8;
+    --charcoal: #1a1a1a;
+    --gold: #c9a96e;
+    --muted: #8a8070;
+    --accent: #d4b896;
+  }
+
+  body {
+    background: var(--charcoal);
+    color: var(--cream);
+    font-family: 'Montserrat', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: hidden;
+  }
+
+  /* Grain overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.4;
+  }
+
+  header {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 28px 60px;
+    border-bottom: 1px solid rgba(201,169,110,0.2);
+    letter-spacing: 0.25em;
+    font-size: 0.65rem;
+    font-weight: 400;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .logo {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.8rem;
+    font-weight: 300;
+    letter-spacing: 0.35em;
+    color: var(--cream);
+  }
+
+  .main {
+    display: flex;
+    align-items: flex-start;
+    gap: 0;
+    width: 100%;
+    max-width: 1300px;
+    padding: 50px 40px;
+    flex: 1;
+  }
+
+  /* ---- CANVAS AREA ---- */
+  .canvas-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+  }
+
+  .stage-label {
+    font-size: 0.6rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+
+  #avatar-canvas {
+    cursor: grab;
+    border-radius: 2px;
+    display: block;
+  }
+  #avatar-canvas:active { cursor: grabbing; }
+
+  .canvas-hint {
+    font-size: 0.58rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(138,128,112,0.5);
+    margin-top: 14px;
+  }
+
+  /* ---- SIDE PANEL ---- */
+  .panel {
+    width: 310px;
+    padding-left: 50px;
+    display: flex;
+    flex-direction: column;
+    gap: 34px;
+  }
+
+  .panel-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 2rem;
+    font-weight: 300;
+    line-height: 1.1;
+    color: var(--cream);
+  }
+  .panel-title em {
+    font-style: italic;
+    color: var(--gold);
+  }
+
+  .panel-desc {
+    font-size: 0.68rem;
+    line-height: 1.9;
+    color: var(--muted);
+    font-weight: 200;
+    letter-spacing: 0.05em;
+  }
+
+  .divider {
+    width: 40px;
+    height: 1px;
+    background: var(--gold);
+    opacity: 0.5;
+  }
+
+  .section-label {
+    font-size: 0.6rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 14px;
+  }
+
+  /* Color swatches */
+  .swatches {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .swatch {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: transform 0.2s, border-color 0.2s;
+    position: relative;
+  }
+  .swatch:hover { transform: scale(1.15); }
+  .swatch.active {
+    border-color: var(--gold);
+    transform: scale(1.1);
+  }
+
+  /* Outfit selector */
+  .outfit-tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .outfit-tab {
+    padding: 7px 14px;
+    font-size: 0.58rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 400;
+    border: 1px solid rgba(201,169,110,0.3);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.25s;
+  }
+  .outfit-tab:hover {
+    border-color: var(--gold);
+    color: var(--cream);
+  }
+  .outfit-tab.active {
+    background: var(--gold);
+    color: var(--charcoal);
+    border-color: var(--gold);
+    font-weight: 600;
+  }
+
+  /* Size selector */
+  .size-row {
+    display: flex;
+    gap: 8px;
+  }
+  .size-btn {
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    border: 1px solid rgba(201,169,110,0.25);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Montserrat', sans-serif;
+  }
+  .size-btn:hover { border-color: var(--gold); color: var(--cream); }
+  .size-btn.active { background: rgba(201,169,110,0.15); border-color: var(--gold); color: var(--gold); }
+
+  .cta {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 6px;
+  }
+  .btn-primary {
+    background: var(--gold);
+    color: var(--charcoal);
+    border: none;
+    padding: 14px 0;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .btn-primary:hover { opacity: 0.85; transform: translateY(-1px); }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid rgba(138,128,112,0.3);
+    padding: 13px 0;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 0.62rem;
+    font-weight: 400;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-secondary:hover { border-color: var(--gold); color: var(--cream); }
+
+  /* Price tag */
+  .price-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-top: 4px;
+  }
+  .price {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.6rem;
+    font-weight: 300;
+    color: var(--cream);
+  }
+  .price-label {
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  /* Bottom strip */
+  footer {
+    width: 100%;
+    padding: 20px 60px;
+    border-top: 1px solid rgba(201,169,110,0.1);
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.58rem;
+    letter-spacing: 0.2em;
+    color: rgba(138,128,112,0.4);
+    text-transform: uppercase;
+  }
+
+  @keyframes fadeUp {
+    from { opacity:0; transform: translateY(20px); }
+    to   { opacity:1; transform: translateY(0); }
+  }
+  .main { animation: fadeUp 0.8s ease both; }
+  header { animation: fadeUp 0.6s ease both; }
+</style>
+</head>
+<body>
+
+<header>
+  <span>Collection 2025</span>
+  <span class="logo">VÊTU</span>
+  <span>Avatar Studio</span>
+</header>
+
+<div class="main">
+  <div class="canvas-wrap">
+    <div class="stage-label">— 360° Virtual Try-On —</div>
+    <canvas id="avatar-canvas" width="480" height="560"></canvas>
+    <div class="canvas-hint">drag to rotate · scroll to zoom</div>
+  </div>
+
+  <div class="panel">
+    <div>
+      <div class="panel-title">Virtual <em>Fitting</em><br>Studio</div>
+    </div>
+    <div class="panel-desc">
+      Explore our curated collection on a fully interactive 3D avatar.
+      Rotate, zoom, and style your look before you buy.
+    </div>
+
+    <div class="divider"></div>
+
+    <div>
+      <div class="section-label">Style</div>
+      <div class="outfit-tabs" id="outfitTabs">
+        <button class="outfit-tab active" data-outfit="casual">Casual</button>
+        <button class="outfit-tab" data-outfit="formal">Formal</button>
+        <button class="outfit-tab" data-outfit="streetwear">Street</button>
+        <button class="outfit-tab" data-outfit="summer">Summer</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">Color</div>
+      <div class="swatches" id="swatches">
+        <div class="swatch active" data-color="#c9a96e" style="background:#c9a96e" title="Sand Gold"></div>
+        <div class="swatch" data-color="#2c3e50" style="background:#2c3e50" title="Navy"></div>
+        <div class="swatch" data-color="#e8e0d0" style="background:#e8e0d0" title="Ivory"></div>
+        <div class="swatch" data-color="#8b4513" style="background:#8b4513" title="Cognac"></div>
+        <div class="swatch" data-color="#2d5a3d" style="background:#2d5a3d" title="Forest"></div>
+        <div class="swatch" data-color="#1a1a1a" style="background:#1a1a1a;border:1px solid #444" title="Noir"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">Size</div>
+      <div class="size-row" id="sizeRow">
+        <button class="size-btn">XS</button>
+        <button class="size-btn active">S</button>
+        <button class="size-btn">M</button>
+        <button class="size-btn">L</button>
+        <button class="size-btn">XL</button>
+      </div>
+    </div>
+
+    <div class="price-row">
+      <span class="price" id="priceTag">$289</span>
+      <span class="price-label">Free Shipping</span>
+    </div>
+
+    <div class="cta">
+      <button class="btn-primary">Add to Cart</button>
+      <button class="btn-secondary">Save to Wishlist</button>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <span>© 2025 Vêtu Atelier</span>
+  <span>Premium — Sustainable — Timeless</span>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ─────────────────────────────────────────────
+//  3D AVATAR  (Three.js r128)
+// ─────────────────────────────────────────────
+const canvas = document.getElementById('avatar-canvas');
+const W = canvas.width, H = canvas.height;
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setSize(W, H);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputEncoding = THREE.sRGBEncoding;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x111010);
+scene.fog = new THREE.Fog(0x111010, 8, 20);
+
+const camera = new THREE.PerspectiveCamera(40, W / H, 0.1, 100);
+camera.position.set(0, 1.2, 5.5);
+camera.lookAt(0, 0.8, 0);
+
+// Lights
+const ambient = new THREE.AmbientLight(0xf5e6c8, 0.45);
+scene.add(ambient);
+
+const keyLight = new THREE.DirectionalLight(0xfff5e0, 1.4);
+keyLight.position.set(3, 6, 4);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(1024, 1024);
+scene.add(keyLight);
+
+const fillLight = new THREE.DirectionalLight(0xc8d8f0, 0.5);
+fillLight.position.set(-4, 3, 2);
+scene.add(fillLight);
+
+const rimLight = new THREE.DirectionalLight(0xc9a96e, 0.6);
+rimLight.position.set(0, 4, -5);
+scene.add(rimLight);
+
+// Floor
+const floorGeo = new THREE.CircleGeometry(2.5, 64);
+const floorMat = new THREE.MeshStandardMaterial({ color: 0x1a1810, roughness: 0.9, metalness: 0.1 });
+const floor = new THREE.Mesh(floorGeo, floorMat);
+floor.rotation.x = -Math.PI / 2;
+floor.position.y = -1.85;
+floor.receiveShadow = true;
+scene.add(floor);
+
+// Floor ring light
+const ringGeo = new THREE.RingGeometry(1.0, 1.15, 64);
+const ringMat = new THREE.MeshBasicMaterial({ color: 0xc9a96e, side: THREE.DoubleSide, transparent: true, opacity: 0.35 });
+const ring = new THREE.Mesh(ringGeo, ringMat);
+ring.rotation.x = -Math.PI / 2;
+ring.position.y = -1.84;
+scene.add(ring);
+
+// ── BUILD AVATAR ──
+const avatarGroup = new THREE.Group();
+scene.add(avatarGroup);
+
+let currentColor = new THREE.Color(0xc9a96e);
+
+function makeMat(color, rough = 0.55, metal = 0.05) {
+  return new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
+}
+
+const skinColor = 0xe8c9a0;
+const hairColor = 0x2a1a0a;
+
+// --- SKIN PARTS ---
+// Head
+const headGeo = new THREE.SphereGeometry(0.22, 32, 32);
+const head = new THREE.Mesh(headGeo, makeMat(skinColor, 0.7));
+head.position.y = 1.62;
+head.castShadow = true;
+avatarGroup.add(head);
+
+// Neck
+const neckGeo = new THREE.CylinderGeometry(0.07, 0.08, 0.18, 16);
+const neck = new THREE.Mesh(neckGeo, makeMat(skinColor, 0.7));
+neck.position.y = 1.37;
+avatarGroup.add(neck);
+
+// Hair - bun on top using a sphere
+const hairGeo = new THREE.SphereGeometry(0.23, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.5);
+const hair = new THREE.Mesh(hairGeo, makeMat(hairColor, 0.9));
+hair.position.y = 1.63;
+avatarGroup.add(hair);
+
+// Hair bun
+const bunGeo = new THREE.SphereGeometry(0.1, 16, 16);
+const bun = new THREE.Mesh(bunGeo, makeMat(hairColor, 0.9));
+bun.position.set(0, 1.87, -0.08);
+avatarGroup.add(bun);
+
+// Face features
+const eyeGeo = new THREE.SphereGeometry(0.026, 12, 12);
+const eyeMat = makeMat(0x1a1008, 1.0);
+const eyeL = new THREE.Mesh(eyeGeo, eyeMat);
+eyeL.position.set(-0.08, 1.65, 0.2);
+avatarGroup.add(eyeL);
+const eyeR = eyeL.clone();
+eyeR.position.set(0.08, 1.65, 0.2);
+avatarGroup.add(eyeR);
+
+// Lips
+const lipGeo = new THREE.SphereGeometry(0.03, 12, 8);
+const lipMat = makeMat(0xb56060, 0.8);
+const lip = new THREE.Mesh(lipGeo, lipMat);
+lip.scale.set(1.6, 0.6, 0.7);
+lip.position.set(0, 1.55, 0.21);
+avatarGroup.add(lip);
+
+// Torso (upper body)
+const torsoGeo = new THREE.CylinderGeometry(0.23, 0.21, 0.62, 16);
+const torsoMesh = new THREE.Mesh(torsoGeo, makeMat(currentColor));
+torsoMesh.position.y = 0.95;
+torsoMesh.castShadow = true;
+avatarGroup.add(torsoMesh);
+
+// Chest details (collar)
+const collarGeo = new THREE.TorusGeometry(0.12, 0.025, 8, 32);
+const collarMat = makeMat(0xf5f0e8, 0.8);
+const collar = new THREE.Mesh(collarGeo, collarMat);
+collar.rotation.x = Math.PI / 2;
+collar.position.set(0, 1.27, 0.1);
+avatarGroup.add(collar);
+
+// Waist
+const waistGeo = new THREE.CylinderGeometry(0.21, 0.23, 0.2, 16);
+const waist = new THREE.Mesh(waistGeo, makeMat(currentColor));
+waist.position.y = 0.61;
+avatarGroup.add(waist);
+
+// Hips
+const hipsGeo = new THREE.CylinderGeometry(0.24, 0.22, 0.22, 16);
+const hips = new THREE.Mesh(hipsGeo, makeMat(currentColor));
+hips.position.y = 0.39;
+avatarGroup.add(hips);
+
+// Belt
+const beltGeo = new THREE.TorusGeometry(0.23, 0.025, 8, 48);
+const beltMat = makeMat(0x2a1a0a, 0.6, 0.3);
+const belt = new THREE.Mesh(beltGeo, beltMat);
+belt.rotation.x = Math.PI / 2;
+belt.position.y = 0.47;
+avatarGroup.add(belt);
+
+// Belt buckle
+const buckleGeo = new THREE.BoxGeometry(0.07, 0.05, 0.02);
+const buckleMat = makeMat(0xc9a96e, 0.3, 0.9);
+const buckle = new THREE.Mesh(buckleGeo, buckleMat);
+buckle.position.set(0, 0.47, 0.235);
+avatarGroup.add(buckle);
+
+// Left leg
+const legGeo = new THREE.CylinderGeometry(0.1, 0.075, 1.15, 14);
+const legMatColor = 0x2c3040;
+const legL = new THREE.Mesh(legGeo, makeMat(legMatColor, 0.8));
+legL.position.set(-0.12, -0.4, 0);
+legL.castShadow = true;
+avatarGroup.add(legL);
+
+const legR = legL.clone();
+legR.position.set(0.12, -0.4, 0);
+avatarGroup.add(legR);
+
+// Left shoe
+const shoeGeo = new THREE.BoxGeometry(0.11, 0.07, 0.22);
+const shoeMat = makeMat(0x1a1010, 0.6, 0.2);
+const shoeL = new THREE.Mesh(shoeGeo, shoeMat);
+shoeL.position.set(-0.12, -1.02, 0.05);
+avatarGroup.add(shoeL);
+
+// Shoe heel
+const heelGeo = new THREE.BoxGeometry(0.09, 0.1, 0.05);
+const heelL = new THREE.Mesh(heelGeo, shoeMat);
+heelL.position.set(-0.12, -0.99, -0.08);
+avatarGroup.add(heelL);
+
+const shoeR = shoeL.clone();
+shoeR.position.set(0.12, -1.02, 0.05);
+avatarGroup.add(shoeR);
+const heelR = heelL.clone();
+heelR.position.set(0.12, -0.99, -0.08);
+avatarGroup.add(heelR);
+
+// Left arm
+const armGeo = new THREE.CylinderGeometry(0.065, 0.055, 0.64, 12);
+const armL = new THREE.Mesh(armGeo, makeMat(currentColor));
+armL.position.set(-0.31, 0.95, 0);
+armL.rotation.z = 0.18;
+armL.castShadow = true;
+avatarGroup.add(armL);
+
+const armR = armL.clone();
+armR.position.set(0.31, 0.95, 0);
+armR.rotation.z = -0.18;
+avatarGroup.add(armR);
+
+// Forearm skin
+const forearmGeo = new THREE.CylinderGeometry(0.048, 0.042, 0.45, 12);
+const forearmL = new THREE.Mesh(forearmGeo, makeMat(skinColor, 0.7));
+forearmL.position.set(-0.38, 0.61, 0);
+forearmL.rotation.z = 0.25;
+avatarGroup.add(forearmL);
+
+const forearmR = forearmL.clone();
+forearmR.position.set(0.38, 0.61, 0);
+forearmR.rotation.z = -0.25;
+avatarGroup.add(forearmR);
+
+// Hands
+const handGeo = new THREE.SphereGeometry(0.055, 12, 10);
+const handL = new THREE.Mesh(handGeo, makeMat(skinColor, 0.8));
+handL.scale.set(1, 1.2, 0.7);
+handL.position.set(-0.43, 0.36, 0);
+avatarGroup.add(handL);
+const handR = handL.clone();
+handR.position.set(0.43, 0.36, 0);
+avatarGroup.add(handR);
+
+// Shoulder pads
+const shoulderGeo = new THREE.SphereGeometry(0.1, 14, 14);
+const shoulderL = new THREE.Mesh(shoulderGeo, makeMat(currentColor));
+shoulderL.scale.set(0.9, 0.75, 0.85);
+shoulderL.position.set(-0.26, 1.23, 0);
+avatarGroup.add(shoulderL);
+const shoulderR = shoulderL.clone();
+shoulderR.position.set(0.26, 1.23, 0);
+avatarGroup.add(shoulderR);
+
+// Gather all outfit-colored meshes
+const outfitParts = [torsoMesh, waist, hips, armL, armR, shoulderL, shoulderR];
+
+// Store references for outfit changes
+const legMeshes = [legL, legR];
+
+// ── INTERACTION ──
+let isDragging = false, lastX = 0;
+let rotY = 0, targetRotY = 0;
+let zoom = 5.5, targetZoom = 5.5;
+
+canvas.addEventListener('mousedown', e => { isDragging = true; lastX = e.clientX; });
+window.addEventListener('mouseup', () => { isDragging = false; });
+window.addEventListener('mousemove', e => {
+  if (!isDragging) return;
+  const dx = e.clientX - lastX;
+  targetRotY += dx * 0.012;
+  lastX = e.clientX;
+});
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  targetZoom = Math.max(3, Math.min(8, targetZoom + e.deltaY * 0.005));
+}, { passive: false });
+
+// Touch support
+let lastTouchX = 0;
+canvas.addEventListener('touchstart', e => { lastTouchX = e.touches[0].clientX; });
+canvas.addEventListener('touchmove', e => {
+  e.preventDefault();
+  const dx = e.touches[0].clientX - lastTouchX;
+  targetRotY += dx * 0.012;
+  lastTouchX = e.touches[0].clientX;
+}, { passive: false });
+
+// ── OUTFIT CONFIGS ──
+const outfits = {
+  casual:     { prices: '$289', torsoColor: null, legColor: 0x2c3040, shoulderScale: 0.75, collarShow: false, beltShow: true },
+  formal:     { prices: '$450', torsoColor: null, legColor: 0x1a1a2e, shoulderScale: 0.82, collarShow: true, beltShow: false },
+  streetwear: { prices: '$195', torsoColor: null, legColor: 0x1a1a1a, shoulderScale: 0.9, collarShow: false, beltShow: true },
+  summer:     { prices: '$165', torsoColor: null, legColor: 0xe8d5b0, shoulderScale: 0.65, collarShow: false, beltShow: false },
+};
+
+function applyOutfit(name) {
+  const cfg = outfits[name];
+  document.getElementById('priceTag').textContent = cfg.prices;
+  legMeshes.forEach(l => l.material.color.set(cfg.legColor));
+  outfitParts.forEach(p => p.material.color.copy(currentColor));
+  collar.visible = cfg.collarShow;
+  belt.visible = buckle.visible = cfg.beltShow;
+  [shoulderL, shoulderR].forEach(s => { s.scale.y = cfg.shoulderScale; });
+}
+
+// ── UI BINDINGS ──
+document.querySelectorAll('.outfit-tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.outfit-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    applyOutfit(btn.dataset.outfit);
+  });
+});
+
+document.querySelectorAll('.swatch').forEach(sw => {
+  sw.addEventListener('click', () => {
+    document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+    sw.classList.add('active');
+    currentColor = new THREE.Color(sw.dataset.color);
+    outfitParts.forEach(p => p.material.color.copy(currentColor));
+  });
+});
+
+document.querySelectorAll('.size-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  });
+});
+
+// ── ANIMATE ──
+let t = 0;
+function animate() {
+  requestAnimationFrame(animate);
+  t += 0.016;
+
+  // Smooth rotation & zoom
+  rotY += (targetRotY - rotY) * 0.08;
+  zoom += (targetZoom - zoom) * 0.08;
+  avatarGroup.rotation.y = rotY;
+  camera.position.z = zoom;
+
+  // Subtle idle sway
+  avatarGroup.position.y = Math.sin(t * 0.6) * 0.012;
+  avatarGroup.rotation.z = Math.sin(t * 0.5) * 0.008;
+
+  // Ring pulse
+  ring.material.opacity = 0.2 + Math.sin(t * 1.2) * 0.12;
+
+  renderer.render(scene, camera);
+}
+
+animate();
+applyOutfit('casual');
+</script>
+</body>
+</html>

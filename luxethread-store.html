@@ -1,0 +1,1552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>LUXE THREAD — Virtual Try-On Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@200;300;400;500&display=swap" rel="stylesheet"/>
+<style>
+/* ═══════════════════════════════════
+   ROOT & RESET
+═══════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0908;
+  --bg2:#110f0d;
+  --card:#161310;
+  --gold:#d4a853;
+  --gold2:#f0c97a;
+  --cream:#f2ede4;
+  --muted:#7a7060;
+  --border:rgba(212,168,83,0.18);
+  --red:#e05555;
+  --green:#4caf7d;
+  --radius:14px;
+  --shadow:0 20px 60px rgba(0,0,0,0.6);
+}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--cream);
+  font-family:'DM Sans',sans-serif;
+  font-weight:300;
+  min-height:100vh;
+  overflow-x:hidden;
+}
+/* Grain overlay */
+body::after{
+  content:'';position:fixed;inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+  pointer-events:none;z-index:9999;opacity:.5;
+}
+
+/* ═══════════════════════════════════
+   SCROLLBAR
+═══════════════════════════════════ */
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--gold);border-radius:10px}
+
+/* ═══════════════════════════════════
+   NAV
+═══════════════════════════════════ */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:20px 50px;
+  background:rgba(10,9,8,0.85);
+  backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+}
+.nav-logo{
+  font-family:'Playfair Display',serif;
+  font-size:1.5rem;letter-spacing:.12em;color:var(--cream);
+}
+.nav-logo span{color:var(--gold)}
+.nav-links{display:flex;gap:36px;list-style:none}
+.nav-links a{
+  color:var(--muted);font-size:.75rem;letter-spacing:.22em;
+  text-transform:uppercase;text-decoration:none;
+  transition:color .2s;
+}
+.nav-links a:hover{color:var(--gold)}
+.nav-right{display:flex;align-items:center;gap:18px}
+.cart-btn{
+  position:relative;background:var(--gold);border:none;
+  color:var(--bg);padding:10px 22px;border-radius:100px;
+  font-family:'DM Sans',sans-serif;font-size:.72rem;
+  font-weight:500;letter-spacing:.15em;text-transform:uppercase;
+  cursor:pointer;transition:all .25s;
+}
+.cart-btn:hover{background:var(--gold2);transform:translateY(-1px)}
+.cart-count{
+  position:absolute;top:-6px;right:-6px;
+  background:var(--red);color:#fff;
+  width:18px;height:18px;border-radius:50%;
+  font-size:.6rem;font-weight:600;
+  display:flex;align-items:center;justify-content:center;
+}
+
+/* ═══════════════════════════════════
+   HERO
+═══════════════════════════════════ */
+.hero{
+  min-height:100vh;
+  display:flex;align-items:center;justify-content:center;
+  padding:120px 50px 80px;
+  text-align:center;
+  position:relative;
+  overflow:hidden;
+}
+.hero-bg{
+  position:absolute;inset:0;
+  background:radial-gradient(ellipse 80% 60% at 50% 40%, rgba(212,168,83,.07) 0%, transparent 70%);
+}
+.hero-grid{
+  position:absolute;inset:0;
+  background-image:
+    linear-gradient(rgba(212,168,83,.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(212,168,83,.04) 1px, transparent 1px);
+  background-size:60px 60px;
+  mask-image:radial-gradient(ellipse 80% 80% at 50% 50%, black 0%, transparent 75%);
+}
+.hero-content{position:relative;z-index:2}
+.hero-eyebrow{
+  font-size:.65rem;letter-spacing:.4em;text-transform:uppercase;
+  color:var(--gold);margin-bottom:20px;
+  display:flex;align-items:center;justify-content:center;gap:12px;
+}
+.hero-eyebrow::before,.hero-eyebrow::after{
+  content:'';display:block;width:40px;height:1px;background:var(--gold);opacity:.5;
+}
+.hero h1{
+  font-family:'Playfair Display',serif;
+  font-size:clamp(3rem,7vw,6rem);
+  line-height:1.05;
+  font-weight:700;
+  margin-bottom:24px;
+}
+.hero h1 em{font-style:italic;color:var(--gold)}
+.hero-sub{
+  color:var(--muted);font-size:1rem;max-width:500px;
+  margin:0 auto 40px;line-height:1.8;font-weight:300;
+}
+.hero-btns{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+.btn-gold{
+  background:var(--gold);color:var(--bg);
+  border:none;padding:15px 36px;border-radius:100px;
+  font-family:'DM Sans',sans-serif;font-size:.78rem;
+  font-weight:500;letter-spacing:.18em;text-transform:uppercase;
+  cursor:pointer;transition:all .3s;
+}
+.btn-gold:hover{background:var(--gold2);transform:translateY(-2px);box-shadow:0 10px 30px rgba(212,168,83,.3)}
+.btn-outline{
+  background:transparent;color:var(--cream);
+  border:1px solid var(--border);padding:15px 36px;border-radius:100px;
+  font-family:'DM Sans',sans-serif;font-size:.78rem;
+  font-weight:400;letter-spacing:.18em;text-transform:uppercase;
+  cursor:pointer;transition:all .3s;
+}
+.btn-outline:hover{border-color:var(--gold);color:var(--gold)}
+
+/* ═══════════════════════════════════
+   SECTION LAYOUT
+═══════════════════════════════════ */
+section{padding:100px 50px}
+.section-tag{
+  font-size:.62rem;letter-spacing:.38em;text-transform:uppercase;
+  color:var(--gold);margin-bottom:12px;
+  display:flex;align-items:center;gap:10px;
+}
+.section-tag::before{content:'';display:block;width:28px;height:1px;background:var(--gold)}
+.section-title{
+  font-family:'Playfair Display',serif;
+  font-size:clamp(2rem,4vw,3.2rem);font-weight:700;
+  line-height:1.1;margin-bottom:16px;
+}
+.section-desc{color:var(--muted);max-width:500px;line-height:1.9;font-size:.9rem}
+
+/* ═══════════════════════════════════
+   SHOP / PRODUCTS
+═══════════════════════════════════ */
+#shop{background:var(--bg)}
+.shop-header{text-align:center;margin-bottom:60px}
+.shop-header .section-tag{justify-content:center}
+.shop-header .section-tag::before{display:none}
+.shop-header .section-desc{margin:0 auto}
+
+.filter-bar{
+  display:flex;gap:10px;justify-content:center;
+  flex-wrap:wrap;margin-bottom:50px;
+}
+.filter-btn{
+  padding:8px 20px;border-radius:100px;
+  border:1px solid var(--border);
+  background:transparent;color:var(--muted);
+  font-family:'DM Sans',sans-serif;font-size:.7rem;
+  letter-spacing:.15em;text-transform:uppercase;
+  cursor:pointer;transition:all .2s;
+}
+.filter-btn:hover,.filter-btn.active{
+  background:var(--gold);color:var(--bg);border-color:var(--gold);
+}
+
+.products-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+  gap:28px;max-width:1300px;margin:0 auto;
+}
+.product-card{
+  background:var(--card);border-radius:var(--radius);
+  overflow:hidden;border:1px solid var(--border);
+  transition:transform .3s,box-shadow .3s;
+  cursor:pointer;
+}
+.product-card:hover{transform:translateY(-6px);box-shadow:var(--shadow)}
+.product-img{
+  height:300px;position:relative;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;
+}
+.product-img canvas{display:block}
+.product-badge{
+  position:absolute;top:14px;left:14px;
+  background:var(--gold);color:var(--bg);
+  font-size:.6rem;letter-spacing:.15em;text-transform:uppercase;
+  padding:5px 12px;border-radius:100px;font-weight:600;
+}
+.product-info{padding:22px}
+.product-name{
+  font-family:'Playfair Display',serif;
+  font-size:1.1rem;margin-bottom:6px;
+}
+.product-style{
+  font-size:.7rem;letter-spacing:.15em;text-transform:uppercase;
+  color:var(--muted);margin-bottom:14px;
+}
+.product-bottom{display:flex;align-items:center;justify-content:space-between}
+.product-price{
+  font-family:'Playfair Display',serif;
+  font-size:1.3rem;color:var(--gold);
+}
+.product-actions{display:flex;gap:8px}
+.btn-try{
+  background:transparent;border:1px solid var(--gold);
+  color:var(--gold);padding:8px 14px;border-radius:8px;
+  font-size:.65rem;letter-spacing:.12em;text-transform:uppercase;
+  cursor:pointer;transition:all .2s;font-family:'DM Sans',sans-serif;
+}
+.btn-try:hover{background:var(--gold);color:var(--bg)}
+.btn-cart{
+  background:var(--gold);border:none;
+  color:var(--bg);padding:8px 14px;border-radius:8px;
+  font-size:.65rem;letter-spacing:.12em;text-transform:uppercase;
+  cursor:pointer;transition:all .2s;font-family:'DM Sans',sans-serif;font-weight:500;
+}
+.btn-cart:hover{background:var(--gold2)}
+
+/* ═══════════════════════════════════
+   AVATAR STUDIO
+═══════════════════════════════════ */
+#avatar{background:var(--bg2)}
+.avatar-layout{
+  display:grid;grid-template-columns:1fr 500px 280px;
+  gap:30px;max-width:1300px;margin:0 auto;align-items:start;
+}
+.avatar-controls{padding-top:20px}
+.avatar-stage{
+  background:var(--card);border-radius:var(--radius);
+  border:1px solid var(--border);overflow:hidden;
+  position:relative;
+}
+#avatarCanvas{display:block;width:100%;height:560px}
+.stage-overlay{
+  position:absolute;bottom:0;left:0;right:0;
+  padding:18px 22px;
+  background:linear-gradient(transparent,rgba(10,9,8,.9));
+  display:flex;justify-content:space-between;align-items:center;
+}
+.stage-hint{font-size:.62rem;letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+.rotate-indicator{
+  display:flex;gap:8px;align-items:center;
+  font-size:.62rem;color:var(--muted);letter-spacing:.1em;
+}
+.avatar-cart-panel{
+  background:var(--card);border-radius:var(--radius);
+  border:1px solid var(--border);padding:24px;
+}
+.panel-head{
+  font-family:'Playfair Display',serif;font-size:1.1rem;
+  margin-bottom:6px;
+}
+.panel-sub{font-size:.7rem;color:var(--muted);margin-bottom:22px;line-height:1.7}
+
+.ctrl-section{margin-bottom:28px}
+.ctrl-label{
+  font-size:.62rem;letter-spacing:.28em;text-transform:uppercase;
+  color:var(--gold);margin-bottom:12px;
+}
+
+.color-swatches{display:flex;gap:10px;flex-wrap:wrap}
+.color-swatch{
+  width:28px;height:28px;border-radius:50%;
+  cursor:pointer;border:2px solid transparent;
+  transition:transform .2s,border-color .2s;
+}
+.color-swatch:hover{transform:scale(1.2)}
+.color-swatch.active{border-color:var(--gold);transform:scale(1.1)}
+
+.style-tabs{display:flex;gap:8px;flex-wrap:wrap}
+.style-tab{
+  padding:7px 16px;border-radius:8px;
+  border:1px solid var(--border);
+  background:transparent;color:var(--muted);
+  font-size:.65rem;letter-spacing:.15em;text-transform:uppercase;
+  cursor:pointer;transition:all .2s;font-family:'DM Sans',sans-serif;
+}
+.style-tab:hover{border-color:var(--gold);color:var(--cream)}
+.style-tab.active{background:var(--gold);color:var(--bg);border-color:var(--gold)}
+
+.size-row{display:flex;gap:8px}
+.size-btn{
+  width:38px;height:38px;border-radius:8px;
+  border:1px solid var(--border);background:transparent;
+  color:var(--muted);font-size:.68rem;
+  cursor:pointer;transition:all .2s;font-family:'DM Sans',sans-serif;
+}
+.size-btn:hover{border-color:var(--gold);color:var(--cream)}
+.size-btn.active{background:rgba(212,168,83,.15);border-color:var(--gold);color:var(--gold)}
+
+.body-sliders{display:flex;flex-direction:column;gap:14px}
+.slider-row{display:flex;flex-direction:column;gap:6px}
+.slider-row label{
+  font-size:.65rem;color:var(--muted);
+  letter-spacing:.1em;display:flex;justify-content:space-between;
+}
+.slider-row label span{color:var(--gold)}
+input[type=range]{
+  width:100%;-webkit-appearance:none;appearance:none;
+  height:3px;border-radius:10px;
+  background:rgba(212,168,83,.2);outline:none;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;
+  width:14px;height:14px;border-radius:50%;
+  background:var(--gold);cursor:pointer;
+  box-shadow:0 0 8px rgba(212,168,83,.5);
+}
+
+/* Cart items in avatar panel */
+.cart-items-list{display:flex;flex-direction:column;gap:10px;margin-bottom:16px;max-height:280px;overflow-y:auto}
+.cart-item{
+  display:flex;align-items:center;gap:12px;
+  background:rgba(212,168,83,.05);
+  border:1px solid var(--border);border-radius:10px;padding:10px;
+}
+.cart-item-thumb{
+  width:44px;height:44px;border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.2rem;background:rgba(212,168,83,.1);flex-shrink:0;
+}
+.cart-item-info{flex:1;min-width:0}
+.cart-item-name{font-size:.75rem;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cart-item-price{font-size:.68rem;color:var(--gold)}
+.cart-item-try{
+  background:transparent;border:1px solid var(--gold);
+  color:var(--gold);padding:5px 10px;border-radius:6px;
+  font-size:.58rem;letter-spacing:.1em;text-transform:uppercase;
+  cursor:pointer;transition:all .2s;font-family:'DM Sans',sans-serif;white-space:nowrap;
+}
+.cart-item-try:hover,.cart-item-try.wearing{background:var(--gold);color:var(--bg)}
+.cart-item-remove{
+  background:none;border:none;color:var(--muted);
+  cursor:pointer;font-size:.9rem;padding:4px;transition:color .2s;
+}
+.cart-item-remove:hover{color:var(--red)}
+
+.cart-total{
+  display:flex;justify-content:space-between;align-items:center;
+  border-top:1px solid var(--border);padding-top:14px;margin-bottom:14px;
+}
+.cart-total-label{font-size:.7rem;color:var(--muted);letter-spacing:.1em}
+.cart-total-price{font-family:'Playfair Display',serif;font-size:1.3rem;color:var(--gold)}
+.btn-checkout{
+  width:100%;background:var(--gold);border:none;
+  color:var(--bg);padding:14px;border-radius:10px;
+  font-family:'DM Sans',sans-serif;font-size:.72rem;
+  font-weight:500;letter-spacing:.2em;text-transform:uppercase;
+  cursor:pointer;transition:all .25s;
+}
+.btn-checkout:hover{background:var(--gold2);transform:translateY(-1px)}
+.empty-cart{
+  text-align:center;color:var(--muted);
+  font-size:.8rem;padding:30px 0;line-height:1.9;
+}
+.empty-cart .icon{font-size:2rem;margin-bottom:10px;opacity:.4}
+
+/* ═══════════════════════════════════
+   VIRTUAL TRY-ON (CAMERA)
+═══════════════════════════════════ */
+#tryon{background:var(--bg)}
+.tryon-layout{
+  display:grid;grid-template-columns:1fr 360px;
+  gap:36px;max-width:1200px;margin:0 auto;
+}
+.tryon-stage{
+  background:var(--card);border-radius:var(--radius);
+  border:1px solid var(--border);overflow:hidden;position:relative;
+}
+.tryon-video-wrap{position:relative}
+#tryonVideo{
+  width:100%;display:block;
+  border-radius:var(--radius) var(--radius) 0 0;
+  transform:scaleX(-1);/* mirror */
+}
+#tryonCanvas{
+  position:absolute;inset:0;width:100%;height:100%;
+  transform:scaleX(-1);
+}
+.tryon-status{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 20px;
+  border-top:1px solid var(--border);
+}
+.status-dot{
+  width:8px;height:8px;border-radius:50%;
+  background:var(--muted);display:inline-block;
+  margin-right:8px;transition:background .3s;
+}
+.status-dot.active{background:var(--green);box-shadow:0 0 8px var(--green)}
+.status-text{font-size:.7rem;letter-spacing:.1em;color:var(--muted)}
+
+.tryon-panel{display:flex;flex-direction:column;gap:24px;padding-top:10px}
+.camera-controls{display:flex;flex-direction:column;gap:12px}
+.btn-camera{
+  background:var(--gold);border:none;color:var(--bg);
+  padding:14px;border-radius:10px;
+  font-family:'DM Sans',sans-serif;font-size:.72rem;
+  font-weight:500;letter-spacing:.18em;text-transform:uppercase;
+  cursor:pointer;transition:all .25s;display:flex;align-items:center;
+  justify-content:center;gap:8px;
+}
+.btn-camera:hover{background:var(--gold2)}
+.btn-camera.active{background:var(--red)}
+.btn-camera-secondary{
+  background:transparent;border:1px solid var(--border);color:var(--cream);
+  padding:13px;border-radius:10px;
+  font-family:'DM Sans',sans-serif;font-size:.72rem;
+  font-weight:400;letter-spacing:.18em;text-transform:uppercase;
+  cursor:pointer;transition:all .25s;
+}
+.btn-camera-secondary:hover{border-color:var(--gold);color:var(--gold)}
+
+.body-measurement{
+  background:rgba(212,168,83,.04);
+  border:1px solid var(--border);border-radius:var(--radius);
+  padding:20px;
+}
+.measurement-grid{
+  display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px;
+}
+.measurement-item{
+  background:rgba(212,168,83,.06);
+  border-radius:10px;padding:12px;
+}
+.m-label{font-size:.6rem;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.m-value{font-family:'Playfair Display',serif;font-size:1.1rem;color:var(--gold)}
+
+.overlay-selector{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--radius);padding:20px;
+}
+.overlay-items{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.overlay-item{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 12px;border-radius:8px;
+  border:1px solid transparent;cursor:pointer;
+  transition:all .2s;
+}
+.overlay-item:hover{background:rgba(212,168,83,.06);border-color:var(--border)}
+.overlay-item.active{background:rgba(212,168,83,.1);border-color:var(--gold)}
+.overlay-item-info{display:flex;align-items:center;gap:10px}
+.overlay-emoji{font-size:1.2rem}
+.overlay-name{font-size:.75rem}
+.overlay-price{font-size:.7rem;color:var(--gold)}
+.overlay-check{
+  width:18px;height:18px;border-radius:50%;
+  border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  font-size:.6rem;color:transparent;transition:all .2s;
+}
+.overlay-item.active .overlay-check{
+  background:var(--gold);border-color:var(--gold);color:var(--bg);
+}
+
+/* ═══════════════════════════════════
+   TOAST NOTIFICATION
+═══════════════════════════════════ */
+#toast{
+  position:fixed;bottom:30px;right:30px;z-index:10000;
+  background:var(--card);border:1px solid var(--gold);
+  color:var(--cream);padding:14px 22px;border-radius:12px;
+  font-size:.78rem;letter-spacing:.08em;
+  box-shadow:0 10px 40px rgba(0,0,0,.6);
+  transform:translateY(80px);opacity:0;
+  transition:all .35s cubic-bezier(.34,1.56,.64,1);
+  display:flex;align-items:center;gap:10px;
+  max-width:320px;
+}
+#toast.show{transform:translateY(0);opacity:1}
+#toast .t-icon{font-size:1rem}
+
+/* ═══════════════════════════════════
+   CART MODAL / DRAWER
+═══════════════════════════════════ */
+.cart-drawer{
+  position:fixed;top:0;right:0;bottom:0;
+  width:400px;background:var(--card);
+  border-left:1px solid var(--border);
+  z-index:500;transform:translateX(100%);
+  transition:transform .4s cubic-bezier(.23,1,.32,1);
+  display:flex;flex-direction:column;
+  padding:30px;overflow-y:auto;
+}
+.cart-drawer.open{transform:translateX(0)}
+.drawer-header{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:30px;
+}
+.drawer-title{font-family:'Playfair Display',serif;font-size:1.5rem}
+.drawer-close{
+  background:none;border:1px solid var(--border);
+  color:var(--muted);width:36px;height:36px;border-radius:8px;
+  cursor:pointer;font-size:1rem;transition:all .2s;
+}
+.drawer-close:hover{border-color:var(--red);color:var(--red)}
+
+.overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.5);
+  backdrop-filter:blur(4px);z-index:499;
+  opacity:0;pointer-events:none;transition:opacity .3s;
+}
+.overlay.visible{opacity:1;pointer-events:all}
+
+/* ═══════════════════════════════════
+   FOOTER
+═══════════════════════════════════ */
+footer{
+  background:var(--bg2);border-top:1px solid var(--border);
+  padding:40px 50px;
+  display:flex;justify-content:space-between;align-items:center;
+  flex-wrap:wrap;gap:20px;
+}
+.footer-logo{font-family:'Playfair Display',serif;font-size:1.2rem;color:var(--cream)}
+.footer-logo span{color:var(--gold)}
+.footer-text{font-size:.65rem;letter-spacing:.18em;color:var(--muted);text-transform:uppercase}
+
+/* ═══════════════════════════════════
+   ANIMATIONS
+═══════════════════════════════════ */
+@keyframes fadeUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+
+.fade-in{animation:fadeUp .8s ease both}
+.delay-1{animation-delay:.1s}
+.delay-2{animation-delay:.2s}
+.delay-3{animation-delay:.3s}
+.delay-4{animation-delay:.4s}
+
+/* ═══════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════ */
+@media(max-width:1100px){
+  .avatar-layout{grid-template-columns:1fr 420px}
+  .avatar-controls{display:none}
+}
+@media(max-width:900px){
+  nav{padding:16px 24px}
+  .nav-links{display:none}
+  section{padding:70px 24px}
+  .avatar-layout,.tryon-layout{grid-template-columns:1fr}
+  footer{padding:30px 24px}
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">LUXE<span>THREAD</span></div>
+  <ul class="nav-links">
+    <li><a href="#shop">Shop</a></li>
+    <li><a href="#avatar">3D Studio</a></li>
+    <li><a href="#tryon">Try-On</a></li>
+  </ul>
+  <div class="nav-right">
+    <button class="cart-btn" onclick="toggleCart()">
+      🛍 Cart
+      <span class="cart-count" id="cartCount">0</span>
+    </button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-grid"></div>
+  <div class="hero-content">
+    <div class="hero-eyebrow fade-in">The Future of Fashion is Here</div>
+    <h1 class="fade-in delay-1">Wear It <em>Before</em><br>You Buy It</h1>
+    <p class="hero-sub fade-in delay-2">Try clothes on your personalized 3D avatar or use your camera for live virtual try-on. Fashion powered by AI.</p>
+    <div class="hero-btns fade-in delay-3">
+      <button class="btn-gold" onclick="document.getElementById('tryon').scrollIntoView({behavior:'smooth'})">📷 Live Try-On</button>
+      <button class="btn-outline" onclick="document.getElementById('avatar').scrollIntoView({behavior:'smooth'})">✦ 3D Studio</button>
+    </div>
+  </div>
+</section>
+
+<!-- SHOP -->
+<section id="shop">
+  <div class="shop-header fade-in">
+    <div class="section-tag">New Collection</div>
+    <h2 class="section-title">Shop The Look</h2>
+    <p class="section-desc">Add items to your cart, then try them on your 3D avatar or with your live camera.</p>
+  </div>
+
+  <div class="filter-bar">
+    <button class="filter-btn active" onclick="filterProducts('all',this)">All</button>
+    <button class="filter-btn" onclick="filterProducts('tops',this)">Tops</button>
+    <button class="filter-btn" onclick="filterProducts('bottoms',this)">Bottoms</button>
+    <button class="filter-btn" onclick="filterProducts('outerwear',this)">Outerwear</button>
+    <button class="filter-btn" onclick="filterProducts('dresses',this)">Dresses</button>
+  </div>
+
+  <div class="products-grid" id="productsGrid"></div>
+</section>
+
+<!-- 3D AVATAR STUDIO -->
+<section id="avatar">
+  <div style="max-width:1300px;margin:0 auto 50px">
+    <div class="section-tag fade-in">3D Studio</div>
+    <h2 class="section-title fade-in">Your Virtual <em style="font-style:italic;color:var(--gold)">Double</em></h2>
+    <p class="section-desc fade-in">Customize your avatar's shape and try on items from your cart. Drag to rotate.</p>
+  </div>
+  <div class="avatar-layout">
+    <!-- Left controls -->
+    <div class="avatar-controls">
+      <div class="ctrl-section">
+        <div class="ctrl-label">Body Shape</div>
+        <div class="body-sliders" id="bodySliders">
+          <div class="slider-row">
+            <label>Height <span id="valHeight">170</span>cm</label>
+            <input type="range" min="150" max="200" value="170" id="slHeight" oninput="updateAvatar()">
+          </div>
+          <div class="slider-row">
+            <label>Shoulder Width <span id="valShoulder">50</span></label>
+            <input type="range" min="30" max="80" value="50" id="slShoulder" oninput="updateAvatar()">
+          </div>
+          <div class="slider-row">
+            <label>Chest <span id="valChest">50</span></label>
+            <input type="range" min="30" max="80" value="50" id="slChest" oninput="updateAvatar()">
+          </div>
+          <div class="slider-row">
+            <label>Waist <span id="valWaist">40</span></label>
+            <input type="range" min="20" max="70" value="40" id="slWaist" oninput="updateAvatar()">
+          </div>
+          <div class="slider-row">
+            <label>Hips <span id="valHips">52</span></label>
+            <input type="range" min="30" max="80" value="52" id="slHips" oninput="updateAvatar()">
+          </div>
+        </div>
+      </div>
+
+      <div class="ctrl-section">
+        <div class="ctrl-label">Skin Tone</div>
+        <div class="color-swatches" id="skinSwatches">
+          <div class="color-swatch active" data-skin="0" style="background:#f5deb3" title="Fair"></div>
+          <div class="color-swatch" data-skin="1" style="background:#e8c49a" title="Light"></div>
+          <div class="color-swatch" data-skin="2" style="background:#d4a470" title="Medium"></div>
+          <div class="color-swatch" data-skin="3" style="background:#c08040" title="Tan"></div>
+          <div class="color-swatch" data-skin="4" style="background:#8b5a2b" title="Brown"></div>
+          <div class="color-swatch" data-skin="5" style="background:#4a2c0a" title="Deep"></div>
+        </div>
+      </div>
+
+      <div class="ctrl-section">
+        <div class="ctrl-label">Hair Color</div>
+        <div class="color-swatches" id="hairSwatches">
+          <div class="color-swatch active" data-hair="0" style="background:#1a0a02" title="Black"></div>
+          <div class="color-swatch" data-hair="1" style="background:#4a2c0a" title="Brown"></div>
+          <div class="color-swatch" data-hair="2" style="background:#c8860a" title="Auburn"></div>
+          <div class="color-swatch" data-hair="3" style="background:#d4b483" title="Blonde"></div>
+          <div class="color-swatch" data-hair="4" style="background:#888888" title="Grey"></div>
+          <div class="color-swatch" data-hair="5" style="background:#e83a3a" title="Red"></div>
+        </div>
+      </div>
+
+      <div class="ctrl-section">
+        <div class="ctrl-label">Outfit Style</div>
+        <div class="style-tabs" id="styleTabs">
+          <button class="style-tab active" data-style="casual">Casual</button>
+          <button class="style-tab" data-style="formal">Formal</button>
+          <button class="style-tab" data-style="street">Street</button>
+          <button class="style-tab" data-style="summer">Summer</button>
+        </div>
+      </div>
+
+      <div class="ctrl-section">
+        <div class="ctrl-label">Size</div>
+        <div class="size-row" id="sizeRow">
+          <button class="size-btn">XS</button>
+          <button class="size-btn active">S</button>
+          <button class="size-btn">M</button>
+          <button class="size-btn">L</button>
+          <button class="size-btn">XL</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3D Canvas -->
+    <div class="avatar-stage">
+      <canvas id="avatarCanvas" width="500" height="560"></canvas>
+      <div class="stage-overlay">
+        <span class="stage-hint">↔ Drag to Rotate · ↕ Scroll to Zoom</span>
+        <div class="rotate-indicator">
+          <span>Auto-rotate</span>
+          <button id="autoRotBtn" onclick="toggleAutoRot()" style="background:var(--gold);border:none;color:var(--bg);padding:4px 10px;border-radius:6px;font-size:.6rem;cursor:pointer;letter-spacing:.1em">ON</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cart try-on panel -->
+    <div class="avatar-cart-panel">
+      <div class="panel-head">Try On Cart Items</div>
+      <div class="panel-sub">Items in your cart appear here. Click "Wear" to see them on your avatar.</div>
+      <div class="cart-items-list" id="avatarCartList">
+        <div class="empty-cart">
+          <div class="icon">🛍</div>
+          Add items from the shop<br>to try them on your avatar
+        </div>
+      </div>
+      <div id="cartTotalRow" style="display:none">
+        <div class="cart-total">
+          <span class="cart-total-label">Total</span>
+          <span class="cart-total-price" id="cartTotalPrice">$0</span>
+        </div>
+        <button class="btn-checkout" onclick="showToast('🎉','Order placed! Thank you for shopping with LUXETHREAD.')">Checkout</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- VIRTUAL TRY-ON (CAMERA) -->
+<section id="tryon">
+  <div style="max-width:1200px;margin:0 auto 50px">
+    <div class="section-tag fade-in">Live Camera</div>
+    <h2 class="section-title fade-in">Virtual <em style="font-style:italic;color:var(--gold)">Try-On</em></h2>
+    <p class="section-desc fade-in">Enable your camera and see selected outfit overlays on your real body in real time.</p>
+  </div>
+  <div class="tryon-layout">
+    <div class="tryon-stage">
+      <div class="tryon-video-wrap">
+        <video id="tryonVideo" autoplay playsinline muted></video>
+        <canvas id="tryonCanvas"></canvas>
+      </div>
+      <div class="tryon-status">
+        <div style="display:flex;align-items:center">
+          <span class="status-dot" id="statusDot"></span>
+          <span class="status-text" id="statusText">Camera off — click Start to begin</span>
+        </div>
+        <span class="status-text" id="fpsCounter">—</span>
+      </div>
+    </div>
+
+    <div class="tryon-panel">
+      <div class="camera-controls">
+        <div class="ctrl-label" style="font-size:.62rem;letter-spacing:.28em;text-transform:uppercase;color:var(--gold)">Camera</div>
+        <button class="btn-camera" id="cameraBtn" onclick="toggleCamera()">📷 Start Camera</button>
+        <button class="btn-camera-secondary" onclick="captureSnapshot()">📸 Capture Snapshot</button>
+      </div>
+
+      <div class="body-measurement">
+        <div class="ctrl-label">Detected Measurements</div>
+        <div class="measurement-grid">
+          <div class="measurement-item"><div class="m-label">Shoulder</div><div class="m-value" id="mShoulder">—</div></div>
+          <div class="measurement-item"><div class="m-label">Torso</div><div class="m-value" id="mTorso">—</div></div>
+          <div class="measurement-item"><div class="m-label">Arms</div><div class="m-value" id="mArms">—</div></div>
+          <div class="measurement-item"><div class="m-label">Est. Size</div><div class="m-value" id="mSize">—</div></div>
+        </div>
+      </div>
+
+      <div class="overlay-selector">
+        <div class="ctrl-label">Select Item to Try</div>
+        <div class="overlay-items" id="overlayItems"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">LUXE<span>THREAD</span></div>
+  <div class="footer-text">© 2025 LuxeThread — Virtual Fashion Studio</div>
+  <div class="footer-text">Premium · Sustainable · Modern</div>
+</footer>
+
+<!-- CART DRAWER -->
+<div class="overlay" id="overlay" onclick="toggleCart()"></div>
+<div class="cart-drawer" id="cartDrawer">
+  <div class="drawer-header">
+    <div class="drawer-title">Your Cart</div>
+    <button class="drawer-close" onclick="toggleCart()">✕</button>
+  </div>
+  <div id="drawerItems" style="flex:1"></div>
+  <div id="drawerFooter"></div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"><span class="t-icon" id="toastIcon">✓</span><span id="toastMsg">Added to cart!</span></div>
+
+<!-- THREE.JS -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ════════════════════════════════════════════════
+//  DATA
+// ════════════════════════════════════════════════
+const PRODUCTS = [
+  {id:1,name:'Cashmere Drape Top',style:'tops',price:189,badge:'New',emoji:'👕',color:'#c9a96e',desc:'Fluid drape, luxury cashmere blend'},
+  {id:2,name:'Tailored Blazer',style:'outerwear',price:450,badge:'Best Seller',emoji:'🥼',color:'#2c3e50',desc:'Structured shoulder, modern cut'},
+  {id:3,name:'Silk Midi Skirt',style:'bottoms',price:220,badge:'',emoji:'👗',color:'#d4a3c3',desc:'Bias-cut fluid silk, midi length'},
+  {id:4,name:'Linen Wide Trousers',style:'bottoms',price:175,badge:'',emoji:'👖',color:'#8b9880',desc:'Relaxed silhouette, natural linen'},
+  {id:5,name:'Wrap Summer Dress',style:'dresses',price:265,badge:'Hot',emoji:'👘',color:'#e87060',desc:'Adjustable wrap, floral jacquard'},
+  {id:6,name:'Trench Coat',style:'outerwear',price:580,badge:'New',emoji:'🧥',color:'#c4a882',desc:'Classic double-breasted trench'},
+  {id:7,name:'Crop Knit Top',style:'tops',price:120,badge:'',emoji:'🧶',color:'#7ba3c0',desc:'Fine rib knit, cropped silhouette'},
+  {id:8,name:'Pleated Mini Skirt',style:'bottoms',price:155,badge:'',emoji:'🩱',color:'#2a1a2e',desc:'Pleated satin, above knee'},
+];
+
+let cart = [];
+let wornItem = null;
+let currentSkin = 0;
+let currentHair = 0;
+let currentStyle = 'casual';
+let autoRotate = true;
+
+const SKIN_COLORS = [0xf5deb3, 0xe8c49a, 0xd4a470, 0xc08040, 0x8b5a2b, 0x4a2c0a];
+const HAIR_COLORS = [0x1a0a02, 0x4a2c0a, 0xc8860a, 0xd4b483, 0x888888, 0xe83a3a];
+
+// ════════════════════════════════════════════════
+//  TOAST
+// ════════════════════════════════════════════════
+let toastTimer;
+function showToast(icon, msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toastIcon').textContent = icon;
+  document.getElementById('toastMsg').textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ════════════════════════════════════════════════
+//  PRODUCT CARDS
+// ════════════════════════════════════════════════
+function renderProducts(filter = 'all') {
+  const grid = document.getElementById('productsGrid');
+  const list = filter === 'all' ? PRODUCTS : PRODUCTS.filter(p => p.style === filter);
+  grid.innerHTML = list.map(p => `
+    <div class="product-card" id="pcard-${p.id}">
+      <div class="product-img" style="background:rgba(${hexToRgb(p.color)},0.08)">
+        <div style="font-size:5rem;filter:drop-shadow(0 8px 20px rgba(0,0,0,.3))">${p.emoji}</div>
+        ${p.badge ? `<div class="product-badge">${p.badge}</div>` : ''}
+      </div>
+      <div class="product-info">
+        <div class="product-name">${p.name}</div>
+        <div class="product-style">${p.style}</div>
+        <div class="product-bottom">
+          <div class="product-price">$${p.price}</div>
+          <div class="product-actions">
+            <button class="btn-try" onclick="tryOnDirect(${p.id})">Try On</button>
+            <button class="btn-cart" onclick="addToCart(${p.id})">+ Cart</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function hexToRgb(hex) {
+  const r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16);
+  return `${r},${g},${b}`;
+}
+
+function filterProducts(f, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderProducts(f);
+}
+
+// ════════════════════════════════════════════════
+//  CART
+// ════════════════════════════════════════════════
+function addToCart(id) {
+  const p = PRODUCTS.find(x => x.id === id);
+  if (cart.find(x => x.id === id)) { showToast('ℹ️', `${p.name} is already in cart`); return; }
+  cart.push({...p, wearing: false});
+  updateCartUI();
+  showToast('✓', `${p.name} added to cart!`);
+}
+
+function removeFromCart(id) {
+  cart = cart.filter(x => x.id !== id);
+  if (wornItem === id) { wornItem = null; rebuildOutfitParts(); }
+  updateCartUI();
+}
+
+function toggleCart() {
+  document.getElementById('cartDrawer').classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('visible');
+}
+
+function updateCartUI() {
+  const count = cart.length;
+  document.getElementById('cartCount').textContent = count;
+
+  // Avatar panel list
+  const avatarList = document.getElementById('avatarCartList');
+  const totalRow = document.getElementById('cartTotalRow');
+  if (cart.length === 0) {
+    avatarList.innerHTML = `<div class="empty-cart"><div class="icon">🛍</div>Add items from the shop<br>to try them on your avatar</div>`;
+    totalRow.style.display = 'none';
+  } else {
+    avatarList.innerHTML = cart.map(p => `
+      <div class="cart-item">
+        <div class="cart-item-thumb">${p.emoji}</div>
+        <div class="cart-item-info">
+          <div class="cart-item-name">${p.name}</div>
+          <div class="cart-item-price">$${p.price}</div>
+        </div>
+        <button class="cart-item-try ${wornItem === p.id ? 'wearing' : ''}" onclick="wearItem(${p.id})">
+          ${wornItem === p.id ? '✓ On' : 'Wear'}
+        </button>
+        <button class="cart-item-remove" onclick="removeFromCart(${p.id})">✕</button>
+      </div>
+    `).join('');
+    const total = cart.reduce((s,p) => s + p.price, 0);
+    document.getElementById('cartTotalPrice').textContent = `$${total}`;
+    totalRow.style.display = 'block';
+  }
+
+  // Drawer
+  const drawerItems = document.getElementById('drawerItems');
+  const drawerFooter = document.getElementById('drawerFooter');
+  if (cart.length === 0) {
+    drawerItems.innerHTML = `<div class="empty-cart" style="padding:60px 0"><div class="icon">🛍</div>Your cart is empty</div>`;
+    drawerFooter.innerHTML = '';
+  } else {
+    drawerItems.innerHTML = cart.map(p => `
+      <div class="cart-item" style="margin-bottom:10px">
+        <div class="cart-item-thumb">${p.emoji}</div>
+        <div class="cart-item-info">
+          <div class="cart-item-name">${p.name}</div>
+          <div class="cart-item-price">$${p.price}</div>
+        </div>
+        <button class="cart-item-remove" onclick="removeFromCart(${p.id})">✕</button>
+      </div>
+    `).join('');
+    const total = cart.reduce((s,p) => s + p.price, 0);
+    drawerFooter.innerHTML = `
+      <div class="cart-total"><span class="cart-total-label">Total</span><span class="cart-total-price">$${total}</span></div>
+      <button class="btn-checkout" onclick="showToast('🎉','Order placed! Thank you.')">Checkout</button>
+    `;
+  }
+
+  // Overlay items
+  renderOverlayItems();
+}
+
+function wearItem(id) {
+  wornItem = wornItem === id ? null : id;
+  const p = PRODUCTS.find(x => x.id === id);
+  if (wornItem) {
+    const c = new THREE.Color(p.color);
+    outfitParts.forEach(m => m.material.color.copy(c));
+    showToast('👗', `Wearing ${p.name} on your avatar`);
+  } else {
+    rebuildOutfitColor();
+  }
+  updateCartUI();
+}
+
+function tryOnDirect(id) {
+  addToCart(id);
+  wearItem(id);
+  document.getElementById('avatar').scrollIntoView({behavior:'smooth'});
+}
+
+// ════════════════════════════════════════════════
+//  THREE.JS AVATAR
+// ════════════════════════════════════════════════
+const aCanvas = document.getElementById('avatarCanvas');
+const aRenderer = new THREE.WebGLRenderer({canvas:aCanvas, antialias:true, alpha:true});
+aRenderer.setSize(500, 560);
+aRenderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+aRenderer.shadowMap.enabled = true;
+aRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const aScene = new THREE.Scene();
+aScene.background = new THREE.Color(0x0e0c0a);
+aScene.fog = new THREE.Fog(0x0e0c0a, 7, 16);
+
+const aCamera = new THREE.PerspectiveCamera(42, 500/560, 0.1, 100);
+aCamera.position.set(0, 0.9, 5.2);
+aCamera.lookAt(0, 0.6, 0);
+
+// Lights
+aScene.add(new THREE.AmbientLight(0xf5e5c0, 0.4));
+const keyL = new THREE.DirectionalLight(0xfff0d0, 1.6);
+keyL.position.set(3,7,4); keyL.castShadow = true;
+keyL.shadow.mapSize.set(1024,1024); aScene.add(keyL);
+const fillL = new THREE.DirectionalLight(0xb0c8e8, 0.45);
+fillL.position.set(-4,2,3); aScene.add(fillL);
+const rimL = new THREE.DirectionalLight(0xd4a853, 0.7);
+rimL.position.set(0,5,-5); aScene.add(rimL);
+const botL = new THREE.PointLight(0xd4a853, 0.3, 5);
+botL.position.set(0,-2,2); aScene.add(botL);
+
+// Floor
+const floorM = new THREE.Mesh(
+  new THREE.CircleGeometry(3,64),
+  new THREE.MeshStandardMaterial({color:0x120f0c, roughness:0.95})
+);
+floorM.rotation.x = -Math.PI/2; floorM.position.y = -1.9; floorM.receiveShadow = true;
+aScene.add(floorM);
+// Glow ring
+const ringM = new THREE.Mesh(
+  new THREE.RingGeometry(0.9,1.05,64),
+  new THREE.MeshBasicMaterial({color:0xd4a853, side:THREE.DoubleSide, transparent:true, opacity:.3})
+);
+ringM.rotation.x = -Math.PI/2; ringM.position.y = -1.89; aScene.add(ringM);
+
+// Avatar group
+const avatarG = new THREE.Group();
+aScene.add(avatarG);
+let outfitParts = [];
+
+function mkMat(col, rough=0.55, met=0.05){
+  return new THREE.MeshStandardMaterial({color:col, roughness:rough, metalness:met});
+}
+
+let skinMeshes = [], hairMeshes = [];
+
+function buildAvatar(params = {}) {
+  // Clear
+  while(avatarG.children.length) avatarG.remove(avatarG.children[0]);
+  outfitParts = []; skinMeshes = []; hairMeshes = [];
+
+  const {
+    scaleY = 1, shoulderW = 1, chestW = 1,
+    waistW = 0.85, hipsW = 1.05
+  } = params;
+
+  const S = SKIN_COLORS[currentSkin];
+  const H = HAIR_COLORS[currentHair];
+  const outfitColor = wornItem ? PRODUCTS.find(p=>p.id===wornItem)?.color || '#d4a853' : '#d4a853';
+  const OC = new THREE.Color(outfitColor);
+
+  function addMesh(geo, mat, x, y, z, rx=0, ry=0, rz=0, sx=1, sy=1, sz=1){
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x,y*scaleY,z);
+    m.rotation.set(rx,ry,rz);
+    m.scale.set(sx,sy,sz);
+    m.castShadow = true;
+    avatarG.add(m);
+    return m;
+  }
+
+  const sk = mkMat(S, 0.7), oc = mkMat(OC), hm = mkMat(H, 0.9);
+  const pant = mkMat(0x1e2030, 0.85), shoe = mkMat(0x0f0d0b, 0.5, 0.2), metal = mkMat(0xd4a853, 0.2, 0.9);
+
+  // Head
+  const head = addMesh(new THREE.SphereGeometry(.215,32,32), mkMat(S,.7), 0, 1.62, 0);
+  skinMeshes.push(head);
+  // Hair cap
+  const hair = addMesh(new THREE.SphereGeometry(.22,32,16,0,Math.PI*2,0,Math.PI*.55), hm, 0, 1.63, 0);
+  hairMeshes.push(hair);
+  // Bun
+  const bun = addMesh(new THREE.SphereGeometry(.09,14,14), hm, 0, 1.88, -.07);
+  hairMeshes.push(bun);
+  // Neck
+  const neck = addMesh(new THREE.CylinderGeometry(.065,.075,.17,14), mkMat(S,.7), 0, 1.37, 0);
+  skinMeshes.push(neck);
+  // Eyes
+  const eyeG = new THREE.SphereGeometry(.024,10,10);
+  const eyeM = mkMat(0x120a02, 1);
+  const eyeL = addMesh(eyeG, eyeM, -.08, 1.64, .2);
+  const eyeR = addMesh(eyeG, eyeM,  .08, 1.64, .2);
+  // Nose tip
+  addMesh(new THREE.SphereGeometry(.018,8,8), mkMat(S*.95,.8), 0, 1.59, .22);
+  // Lips
+  const lipM = new THREE.Mesh(new THREE.SphereGeometry(.028,10,8), mkMat(0xb06060,.8));
+  lipM.scale.set(1.6,.55,.7); lipM.position.set(0,1.54*scaleY,.21); avatarG.add(lipM);
+  // Eyebrows
+  [-1,1].forEach(s => {
+    const eb = addMesh(new THREE.BoxGeometry(.055,.01,.01), mkMat(H,.9), s*.085, 1.685, .2);
+    eb.rotation.z = s * 0.08;
+    hairMeshes.push(eb);
+  });
+
+  // Torso
+  const torso = addMesh(new THREE.CylinderGeometry(.22*chestW,.2*waistW,.62,16), oc, 0, .95, 0);
+  outfitParts.push(torso);
+  // Waist
+  const waist = addMesh(new THREE.CylinderGeometry(.2*waistW,.22*hipsW,.2,16), oc, 0, .61, 0);
+  outfitParts.push(waist);
+  // Hips
+  const hips = addMesh(new THREE.CylinderGeometry(.22*hipsW,.21*hipsW,.2,16), oc, 0, .39, 0);
+  outfitParts.push(hips);
+  // Collar
+  addMesh(new THREE.TorusGeometry(.11,.022,8,32), mkMat(0xf0ebe0,.85), 0, 1.27, .1, Math.PI/2,0,0);
+  // Belt
+  addMesh(new THREE.TorusGeometry(.22*hipsW,.022,8,48), mkMat(0x201508,.5,.3), 0, .47, 0, Math.PI/2,0,0);
+  addMesh(new THREE.BoxGeometry(.06,.04,.02), metal, 0, .47, .22*hipsW+.01);
+
+  // Shoulders
+  [-1,1].forEach(s => {
+    const sh = addMesh(new THREE.SphereGeometry(.095,14,14), oc, s*.24*shoulderW, 1.23, 0);
+    sh.scale.set(.9,.75,.85);
+    outfitParts.push(sh);
+  });
+
+  // Arms
+  [-1,1].forEach(s => {
+    const arm = addMesh(new THREE.CylinderGeometry(.06,.052,.62,12), oc, s*.3*shoulderW, .95, 0, 0,0,s*-.18);
+    outfitParts.push(arm);
+    // Forearm
+    const fa = addMesh(new THREE.CylinderGeometry(.044,.038,.44,12), mkMat(S,.7), s*.37*shoulderW, .62, 0, 0,0,s*-.25);
+    skinMeshes.push(fa);
+    // Hand
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(.05,10,8), mkMat(S,.8));
+    hand.scale.set(1,1.2,.7); hand.position.set(s*.42*shoulderW,.38*scaleY,0);
+    avatarG.add(hand); skinMeshes.push(hand);
+  });
+
+  // Legs
+  [-1,1].forEach(s => {
+    addMesh(new THREE.CylinderGeometry(.095,.072,1.12,14), pant, s*.11, -.39, 0);
+    // Shoe
+    const shoe1 = addMesh(new THREE.BoxGeometry(.105,.065,.21), shoe, s*.11, -1.01, .04);
+    const heel = addMesh(new THREE.BoxGeometry(.085,.1,.04), shoe, s*.11, -.98, -.08);
+  });
+
+  avatarG.scale.setScalar(1);
+}
+
+function rebuildOutfitColor(){
+  const outfitColor = wornItem ? PRODUCTS.find(p=>p.id===wornItem)?.color || '#d4a853' : '#d4a853';
+  outfitParts.forEach(p => p.material.color.set(outfitColor));
+}
+
+function rebuildOutfitParts(){
+  rebuildOutfitColor();
+  updateCartUI();
+}
+
+function updateAvatar(){
+  const h = +document.getElementById('slHeight').value;
+  const sh = +document.getElementById('slShoulder').value;
+  const ch = +document.getElementById('slChest').value;
+  const wa = +document.getElementById('slWaist').value;
+  const hi = +document.getElementById('slHips').value;
+  document.getElementById('valHeight').textContent = h;
+  document.getElementById('valShoulder').textContent = sh;
+  document.getElementById('valChest').textContent = ch;
+  document.getElementById('valWaist').textContent = wa;
+  document.getElementById('valHips').textContent = hi;
+  buildAvatar({
+    scaleY: (h-150)/50 * 0.15 + 0.9,
+    shoulderW: sh/50,
+    chestW: ch/50,
+    waistW: wa/40,
+    hipsW: hi/52,
+  });
+}
+
+// Skin / hair swatches
+document.querySelectorAll('#skinSwatches .color-swatch').forEach(sw => {
+  sw.addEventListener('click', () => {
+    document.querySelectorAll('#skinSwatches .color-swatch').forEach(s=>s.classList.remove('active'));
+    sw.classList.add('active');
+    currentSkin = +sw.dataset.skin;
+    buildAvatar(getSliderParams());
+  });
+});
+document.querySelectorAll('#hairSwatches .color-swatch').forEach(sw => {
+  sw.addEventListener('click', () => {
+    document.querySelectorAll('#hairSwatches .color-swatch').forEach(s=>s.classList.remove('active'));
+    sw.classList.add('active');
+    currentHair = +sw.dataset.hair;
+    buildAvatar(getSliderParams());
+  });
+});
+document.querySelectorAll('#styleTabs .style-tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#styleTabs .style-tab').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    currentStyle = btn.dataset.style;
+  });
+});
+document.querySelectorAll('#sizeRow .size-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#sizeRow .size-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+  });
+});
+
+function getSliderParams(){
+  return {
+    scaleY: (+document.getElementById('slHeight').value-150)/50 * 0.15 + 0.9,
+    shoulderW: +document.getElementById('slShoulder').value/50,
+    chestW: +document.getElementById('slChest').value/50,
+    waistW: +document.getElementById('slWaist').value/40,
+    hipsW: +document.getElementById('slHips').value/52,
+  };
+}
+
+// Avatar interaction
+let isDrag = false, lastMX = 0;
+let rotY = 0, targetRotY = 0.3;
+let zoom = 5.2, targetZoom = 5.2;
+let autoRotT = 0;
+
+aCanvas.addEventListener('mousedown', e => { isDrag = true; lastMX = e.clientX; autoRotate = false; document.getElementById('autoRotBtn').textContent='OFF'; });
+window.addEventListener('mouseup', () => isDrag = false);
+window.addEventListener('mousemove', e => {
+  if (!isDrag) return;
+  targetRotY += (e.clientX - lastMX) * 0.013;
+  lastMX = e.clientX;
+});
+aCanvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  targetZoom = Math.max(3, Math.min(8, targetZoom + e.deltaY * 0.005));
+}, {passive:false});
+aCanvas.addEventListener('touchstart', e => { lastMX = e.touches[0].clientX; autoRotate=false; });
+aCanvas.addEventListener('touchmove', e => {
+  e.preventDefault();
+  targetRotY += (e.touches[0].clientX - lastMX) * 0.013;
+  lastMX = e.touches[0].clientX;
+},{passive:false});
+
+function toggleAutoRot(){
+  autoRotate = !autoRotate;
+  document.getElementById('autoRotBtn').textContent = autoRotate ? 'ON' : 'OFF';
+}
+
+let avatarT = 0;
+function animateAvatar(){
+  requestAnimationFrame(animateAvatar);
+  avatarT += 0.016;
+  if (autoRotate) targetRotY += 0.008;
+  rotY += (targetRotY - rotY) * 0.07;
+  zoom += (targetZoom - zoom) * 0.07;
+  avatarG.rotation.y = rotY;
+  aCamera.position.z = zoom;
+  avatarG.position.y = Math.sin(avatarT*.7) * 0.01;
+  ringM.material.opacity = 0.18 + Math.sin(avatarT*1.4) * 0.1;
+  aRenderer.render(aScene, aCamera);
+}
+
+// ════════════════════════════════════════════════
+//  VIRTUAL TRY-ON (CAMERA)
+// ════════════════════════════════════════════════
+let cameraStream = null, cameraActive = false;
+let selectedOverlay = null;
+let animFrame;
+
+async function toggleCamera(){
+  if (cameraActive) {
+    stopCamera();
+  } else {
+    await startCamera();
+  }
+}
+
+async function startCamera(){
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user', width:640, height:480}, audio:false});
+    const video = document.getElementById('tryonVideo');
+    video.srcObject = cameraStream;
+    video.onloadedmetadata = () => {
+      const canvas = document.getElementById('tryonCanvas');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      video.play();
+      cameraActive = true;
+      document.getElementById('cameraBtn').textContent = '⏹ Stop Camera';
+      document.getElementById('cameraBtn').classList.add('active');
+      document.getElementById('statusDot').classList.add('active');
+      document.getElementById('statusText').textContent = 'Camera active — body detection running';
+      drawOverlay();
+    };
+  } catch(e) {
+    showToast('⚠️', 'Camera access denied. Please allow camera permissions.');
+  }
+}
+
+function stopCamera(){
+  if (cameraStream) cameraStream.getTracks().forEach(t => t.stop());
+  cameraStream = null; cameraActive = false;
+  cancelAnimationFrame(animFrame);
+  const video = document.getElementById('tryonVideo');
+  video.srcObject = null;
+  const canvas = document.getElementById('tryonCanvas');
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  document.getElementById('cameraBtn').textContent = '📷 Start Camera';
+  document.getElementById('cameraBtn').classList.remove('active');
+  document.getElementById('statusDot').classList.remove('active');
+  document.getElementById('statusText').textContent = 'Camera off — click Start to begin';
+  document.getElementById('fpsCounter').textContent = '—';
+  ['mShoulder','mTorso','mArms','mSize'].forEach(id => document.getElementById(id).textContent = '—');
+}
+
+let lastFpsTime = 0, frameCount = 0;
+function drawOverlay(){
+  const video = document.getElementById('tryonVideo');
+  const canvas = document.getElementById('tryonCanvas');
+  const ctx = canvas.getContext('2d');
+  if (!cameraActive) return;
+
+  animFrame = requestAnimationFrame(drawOverlay);
+  const now = performance.now();
+
+  // FPS counter
+  frameCount++;
+  if (now - lastFpsTime > 1000) {
+    document.getElementById('fpsCounter').textContent = `${frameCount} FPS`;
+    frameCount = 0; lastFpsTime = now;
+  }
+
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  const W = canvas.width, H = canvas.height;
+
+  // ── Simulate pose detection with a body silhouette guide ──
+  // In production, use TensorFlow.js PoseNet/BlazePose
+  // Here we draw an anatomically correct guide overlay
+  const cx = W/2, midY = H * 0.38;
+
+  // Animated detection scan line
+  const scanY = (H * 0.15) + ((now * 0.08) % (H * 0.7));
+
+  // Shoulder detection zone
+  const shoulderW = W * 0.36;
+  const shoulderY = midY - H*0.04;
+  const torsoH = H * 0.28;
+  const hipW = W * 0.28;
+  const hipY = shoulderY + torsoH;
+
+  // Body guide dots (pose keypoints simulation)
+  const keypoints = [
+    {x:cx, y:midY-H*.18, label:'👤 Head'},
+    {x:cx-shoulderW/2, y:shoulderY, label:'L Shoulder'},
+    {x:cx+shoulderW/2, y:shoulderY, label:'R Shoulder'},
+    {x:cx, y:shoulderY+torsoH*0.5, label:'Chest'},
+    {x:cx-hipW/2, y:hipY, label:'L Hip'},
+    {x:cx+hipW/2, y:hipY, label:'R Hip'},
+    {x:cx-shoulderW/2-W*.04, y:shoulderY+torsoH*.6, label:'L Elbow'},
+    {x:cx+shoulderW/2+W*.04, y:shoulderY+torsoH*.6, label:'R Elbow'},
+    {x:cx-shoulderW/2-W*.06, y:shoulderY+torsoH, label:'L Wrist'},
+    {x:cx+shoulderW/2+W*.06, y:shoulderY+torsoH, label:'R Wrist'},
+    {x:cx-hipW/2+W*.02, y:hipY+H*.15, label:'L Knee'},
+    {x:cx+hipW/2-W*.02, y:hipY+H*.15, label:'R Knee'},
+  ];
+
+  // Draw skeleton lines
+  const skelLines = [[0,1],[0,2],[1,3],[2,3],[1,6],[2,7],[6,8],[7,9],[3,4],[3,5],[4,10],[5,11]];
+  ctx.strokeStyle = 'rgba(212,168,83,0.55)';
+  ctx.lineWidth = 1.5;
+  skelLines.forEach(([a,b]) => {
+    ctx.beginPath();
+    ctx.moveTo(keypoints[a].x, keypoints[a].y);
+    ctx.lineTo(keypoints[b].x, keypoints[b].y);
+    ctx.stroke();
+  });
+
+  // Keypoints
+  keypoints.forEach((kp,i) => {
+    ctx.beginPath();
+    ctx.arc(kp.x, kp.y, i===0?6:4, 0, Math.PI*2);
+    ctx.fillStyle = i===0 ? '#d4a853' : 'rgba(212,168,83,0.8)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(212,168,83,0.3)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(kp.x, kp.y, i===0?10:7, 0, Math.PI*2);
+    ctx.stroke();
+  });
+
+  // Outfit overlay
+  if (selectedOverlay) {
+    const p = PRODUCTS.find(x => x.id === selectedOverlay);
+    if (p) {
+      ctx.save();
+      ctx.globalAlpha = 0.78;
+
+      // Draw clothing overlay shape based on type
+      const hexC = p.color;
+      ctx.fillStyle = hexC + 'cc';
+      ctx.strokeStyle = hexC;
+      ctx.lineWidth = 2;
+
+      if (p.style === 'tops' || p.style === 'outerwear') {
+        // Torso shape
+        ctx.beginPath();
+        ctx.moveTo(cx - shoulderW/2 - 10, shoulderY - 5);
+        ctx.lineTo(cx + shoulderW/2 + 10, shoulderY - 5);
+        ctx.lineTo(cx + shoulderW/2 + W*.07, shoulderY + torsoH*.7);
+        ctx.lineTo(cx + hipW/2 + 5, hipY + 5);
+        ctx.lineTo(cx - hipW/2 - 5, hipY + 5);
+        ctx.lineTo(cx - shoulderW/2 - W*.07, shoulderY + torsoH*.7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Sleeves
+        [[cx-shoulderW/2-10, shoulderY-5, cx-shoulderW/2-W*.1, shoulderY+torsoH*.55],
+         [cx+shoulderW/2+10, shoulderY-5, cx+shoulderW/2+W*.1, shoulderY+torsoH*.55]].forEach(([x1,y1,x2,y2]) => {
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.lineWidth = W*.065;
+          ctx.strokeStyle = hexC + 'cc';
+          ctx.stroke();
+        });
+        // Collar shine
+        ctx.beginPath();
+        ctx.arc(cx, shoulderY+5, 22, 0, Math.PI*2);
+        ctx.fillStyle = 'rgba(255,255,255,0.12)';
+        ctx.fill();
+      }
+      if (p.style === 'bottoms' || p.style === 'dresses') {
+        // Skirt/pants shape
+        const btmY = hipY;
+        ctx.beginPath();
+        ctx.moveTo(cx - hipW/2, btmY);
+        ctx.lineTo(cx + hipW/2, btmY);
+        ctx.lineTo(cx + hipW/2 + W*.05, btmY + H*(p.style==='dresses'?.3:.22));
+        ctx.lineTo(cx - hipW/2 - W*.05, btmY + H*(p.style==='dresses'?.3:.22));
+        ctx.closePath();
+        ctx.fillStyle = hexC + 'cc';
+        ctx.fill();
+        ctx.strokeStyle = hexC;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      // Label badge
+      ctx.globalAlpha = 0.9;
+      const badge = `${p.emoji} ${p.name}`;
+      ctx.font = 'bold 13px DM Sans, sans-serif';
+      const bw = ctx.measureText(badge).width + 24;
+      ctx.fillStyle = 'rgba(10,9,8,0.8)';
+      roundRect(ctx, cx - bw/2, shoulderY - 55, bw, 28, 6);
+      ctx.fill();
+      ctx.strokeStyle = hexC;
+      ctx.lineWidth = 1;
+      roundRect(ctx, cx - bw/2, shoulderY - 55, bw, 28, 6);
+      ctx.stroke();
+      ctx.fillStyle = '#f2ede4';
+      ctx.textAlign = 'center';
+      ctx.fillText(badge, cx, shoulderY - 36);
+      ctx.restore();
+    }
+  }
+
+  // Scan line effect
+  const grad = ctx.createLinearGradient(0, scanY - 30, 0, scanY + 30);
+  grad.addColorStop(0, 'rgba(212,168,83,0)');
+  grad.addColorStop(0.5, 'rgba(212,168,83,0.15)');
+  grad.addColorStop(1, 'rgba(212,168,83,0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, scanY - 30, W, 60);
+  ctx.strokeStyle = 'rgba(212,168,83,0.4)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0, scanY); ctx.lineTo(W, scanY); ctx.stroke();
+
+  // Bounding box
+  ctx.strokeStyle = 'rgba(212,168,83,0.25)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([6,4]);
+  ctx.strokeRect(cx-shoulderW/2-20, midY-H*.22, shoulderW+40, H*.75);
+  ctx.setLineDash([]);
+
+  // Update measurements
+  const sw = Math.round(shoulderW * 0.28);
+  document.getElementById('mShoulder').textContent = `~${sw}cm`;
+  document.getElementById('mTorso').textContent = `~${Math.round(torsoH*0.26)}cm`;
+  document.getElementById('mArms').textContent = `~${Math.round(shoulderW*0.22)}cm`;
+  const sz = sw > 42 ? 'L' : sw > 38 ? 'M' : sw > 34 ? 'S' : 'XS';
+  document.getElementById('mSize').textContent = sz;
+}
+
+function roundRect(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);
+  ctx.closePath();
+}
+
+function captureSnapshot(){
+  if (!cameraActive) { showToast('⚠️','Start camera first!'); return; }
+  const video = document.getElementById('tryonVideo');
+  const overlay = document.getElementById('tryonCanvas');
+  const snap = document.createElement('canvas');
+  snap.width = video.videoWidth; snap.height = video.videoHeight;
+  const ctx = snap.getContext('2d');
+  ctx.save(); ctx.scale(-1,1); ctx.drawImage(video,-snap.width,0); ctx.restore();
+  ctx.drawImage(overlay,0,0);
+  const link = document.createElement('a');
+  link.download = 'luxethread-tryon.png';
+  link.href = snap.toDataURL('image/png');
+  link.click();
+  showToast('📸','Snapshot saved!');
+}
+
+function renderOverlayItems(){
+  const container = document.getElementById('overlayItems');
+  const items = cart.length > 0 ? cart : PRODUCTS.slice(0,4);
+  container.innerHTML = items.map(p => `
+    <div class="overlay-item ${selectedOverlay===p.id?'active':''}" onclick="selectOverlay(${p.id})">
+      <div class="overlay-item-info">
+        <span class="overlay-emoji">${p.emoji}</span>
+        <span class="overlay-name">${p.name}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span class="overlay-price">$${p.price}</span>
+        <div class="overlay-check">✓</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function selectOverlay(id){
+  selectedOverlay = selectedOverlay === id ? null : id;
+  renderOverlayItems();
+  if (selectedOverlay) {
+    const p = PRODUCTS.find(x=>x.id===selectedOverlay);
+    showToast(p.emoji, `Trying on ${p.name}`);
+  }
+}
+
+// ════════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════════
+buildAvatar();
+animateAvatar();
+renderProducts();
+renderOverlayItems();
+updateCartUI();
+</script>
+</body>
+</html>
